@@ -1,0 +1,29 @@
+# Wspólne reguły dla całego monorepo (backend, frontend, ml).
+# Reguły specyficzne dla jednej części trzymamy w jej własnym .gitignore.
+
+# Python
+__pycache__/
+*.py[oc]
+*.egg-info/
+build/
+dist/
+
+# Środowiska wirtualne
+.venv/
+
+# Sekrety i lokalna konfiguracja (w repo tylko .env.example)
+.env
+.env.*
+!.env.example
+
+# Narzędzia
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE i system
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

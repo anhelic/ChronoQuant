@@ -1,0 +1,13 @@
+# Reguły tylko dla backendu; wspólne są w ../.gitignore.
+
+# Baza SQLite (w trybie WAL powstają też pliki -wal i -shm)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# Wgrane zdjęcia i inne dane runtime
+/data/
+
+# Moje instrukcje dla Claude Code
+CLAUDE.md
