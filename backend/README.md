@@ -1,0 +1,141 @@
+# Backend 
+
+REST API w FastAPI: przechowuje artykuły finansowe i ceny spółek, klasyfikuje sentyment tekstów
+modelem ML i udostępnia dane do wykresów dla frontendu.
+
+> **Status:** w budowie. Gotowe: konfiguracja, baza danych, migracje, model użytkownika,
+> hashowanie haseł, tokeny JWT, testy. W trakcie: logowanie (`POST /auth/login`).
+
+## Stack
+
+| Co | Czym |
+|---|---|
+| Język | Python 3.13 |
+| Zarządzanie zależnościami | [uv](https://docs.astral.sh/uv/) |
+| API | FastAPI + Uvicorn |
+| Baza danych | SQLite (SQLAlchemy 2.0) |
+| Migracje | Alembic |
+| Auth | JWT (PyJWT), hasła hashowane bcryptem |
+| Testy / jakość kodu | pytest, Ruff |
+
+## Szybki start
+
+> **Tymczasowo:** poniższa ręczna instalacja to rozwiązanie na czas budowy backendu.
+> Docelowo całość będzie uruchamiana przez Docker Compose: po jednorazowym utworzeniu `.env`
+> wystarczy `docker compose up --build`. Python, uv, migracje i worker będą obsłużone w kontenerach.
+> Ręczny tryb zostanie jako wygodniejszy do codziennego developmentu backendu.
+
+Wszystkie komendy uruchamiaj **z folderu `backend/`**.
+
+1. Zainstaluj [uv](https://docs.astral.sh/uv/getting-started/installation/) (Python 3.13 uv pobierze sam).
+
+2. Zainstaluj zależności:
+
+   ```bash
+   uv sync
+   ```
+
+3. Utwórz plik `.env` na podstawie przykładu:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Wygeneruj klucz i wklej go jako `SECRET_KEY` w `.env`:
+
+   ```bash
+   uv run python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   Plik `.env` jest w `.gitignore` – **nigdy go nie commituj**.
+
+4. Utwórz bazę danych (zastosuj migracje):
+
+   ```bash
+   uv run alembic upgrade head
+   ```
+
+5. Uruchom serwer:
+
+   ```bash
+   uv run uvicorn app.main:app --reload
+   ```
+
+6. Otwórz dokumentację API: <http://127.0.0.1:8000/docs>
+
+## Zmienne środowiskowe
+
+| Zmienna | Wymagana | Domyślnie | Opis |
+|---|---|---|---|
+| `SECRET_KEY` | tak | – | Klucz do podpisywania tokenów JWT (min. 32 znaki, losowy) |
+| `DATABASE_URL` | nie | `sqlite:///./app.db` | Adres bazy danych |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | nie | `60` | Ważność tokenu logowania |
+
+## Dla frontendu
+
+- Pełna, zawsze aktualna lista endpointów: <http://127.0.0.1:8000/docs> (Swagger)
+  lub surowa specyfikacja OpenAPI: `/openapi.json`.
+- Daty w odpowiedziach: UTC, format ISO 8601.
+
+## Testy i jakość kodu
+
+```bash
+uv run pytest                 # testy
+uv run ruff check .           # linter
+uv run ruff format .          # formatowanie
+```
+
+Przed każdym commitem wszystkie trzy muszą przechodzić bez błędów.
+
+## Struktura
+
+```
+backend/
+├── app/
+│   ├── main.py          # aplikacja FastAPI, rejestracja routerów
+│   ├── core/            # konfiguracja, baza danych, bezpieczeństwo (hash, JWT)
+│   └── auth/            # użytkownicy i logowanie
+├── alembic/versions/    # migracje bazy danych
+├── tests/               # testy pytest (conftest.py – wspólne fixtury)
+├── .env.example         # wzór konfiguracji
+└── pyproject.toml       # zależności i konfiguracja narzędzi
+```
+
+Każdy moduł (np. `auth/`, później `market/`) ma warstwy:
+`router.py` (HTTP) → `service.py` (logika) → `models.py` (tabele w bazie),
+plus `schemas.py` (formaty danych wejściowych i wyjściowych API).
+
+## Praca z zależnościami
+
+```bash
+uv add <paczka>           # nowa zależność aplikacji
+uv add --dev <paczka>     # narzędzie tylko do developmentu (np. testy)
+uv sync                   # po `git pull`, jeśli zmienił się uv.lock
+```
+
+`pyproject.toml` i `uv.lock` zawsze commitujemy razem.
+
+## Migracje bazy danych
+
+Po zmianie modelu w `models.py`:
+
+```bash
+uv run alembic revision --autogenerate -m "opis zmiany"
+```
+
+**Zawsze przejrzyj wygenerowany plik** w `alembic/versions/` przed zastosowaniem, potem:
+
+```bash
+uv run alembic upgrade head
+```
+
+Nie edytuj migracji, które są już na `main` – zamiast tego utwórz nową.
+
+## Workflow Git
+
+1. `git switch main && git pull`
+2. `git switch -c feature/nazwa-funkcji`
+3. Commity w stylu [Conventional Commits](https://www.conventionalcommits.org/):
+   `feat(auth): add login endpoint`, `fix: ...`, `test: ...`, `docs: ...`
+4. `git push -u origin feature/nazwa-funkcji` i Pull Request do `main`
+5. Merge po review
