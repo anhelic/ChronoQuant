@@ -4,7 +4,8 @@ REST API w FastAPI: przechowuje artykuły finansowe i ceny spółek, klasyfikuje
 modelem ML i udostępnia dane do wykresów dla frontendu.
 
 > **Status:** w budowie. Gotowe: konfiguracja, baza danych, migracje, model użytkownika,
-> hashowanie haseł, tokeny JWT, testy. W trakcie: logowanie (`POST /auth/login`).
+> hashowanie haseł, tokeny JWT, logowanie (`POST /auth/login`), testy.
+> W trakcie: autoryzacja endpointów (`GET /auth/me`, uprawnienia admina).
 
 ## Stack
 
@@ -76,6 +77,41 @@ Wszystkie komendy uruchamiaj **z folderu `backend/`**.
 - Pełna, zawsze aktualna lista endpointów: <http://127.0.0.1:8000/docs> (Swagger)
   lub surowa specyfikacja OpenAPI: `/openapi.json`.
 - Daty w odpowiedziach: UTC, format ISO 8601.
+
+### Logowanie
+
+Odczyt danych jest publiczny. Logowanie jest potrzebne tylko do operacji admina.
+
+`POST /auth/login`. Body wysyłasz jako **formularz** (`application/x-www-form-urlencoded`), **nie JSON**:
+
+| Pole | Wartość |
+|---|---|
+| `username` | adres e-mail (nazwa pola wynika ze standardu OAuth2) |
+| `password` | hasło |
+
+```ts
+const response = await fetch("http://127.0.0.1:8000/auth/login", {
+  method: "POST",
+  body: new URLSearchParams({ username: email, password }),
+});
+```
+
+Odpowiedzi:
+
+- `200`: `{"access_token": "<token>", "token_type": "bearer"}`
+- `401`: `{"detail": "Incorrect email or password"}` (ten sam komunikat dla złego e-maila i złego hasła)
+- `422`: brak wymaganego pola w formularzu
+
+Token dołączasz do zapytań wymagających logowania w nagłówku:
+
+```
+Authorization: Bearer <token>
+```
+
+Token jest ważny 60 minut (`ACCESS_TOKEN_EXPIRE_MINUTES`). Po wygaśnięciu API zwróci `401`
+i trzeba zalogować się ponownie.
+
+W Swaggerze (`/docs`) zalogujesz się przyciskiem **Authorize** (kłódka w prawym górnym rogu).
 
 ## Testy i jakość kodu
 
