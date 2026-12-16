@@ -1,7 +1,8 @@
 # Backend 
 
-REST API w FastAPI: przechowuje artykuły finansowe i ceny spółek, klasyfikuje sentyment tekstów
-modelem ML i udostępnia dane do wykresów dla frontendu.
+REST API w FastAPI dla projektu ChronoQuant: przechowuje historyczne ceny aktywów finansowych
+(np. złoto, indeksy giełdowe, akcje) oraz prognozy modeli ML i udostępnia frontendowi dane
+do wykresów i porównania skuteczności modeli.
 
 > **Status:** w budowie. Gotowe: konfiguracja, baza danych, migracje, model użytkownika,
 > hashowanie haseł, tokeny JWT, logowanie (`POST /auth/login`), testy.
