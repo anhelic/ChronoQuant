@@ -1,12 +1,12 @@
 # Backend 
 
-REST API w FastAPI dla projektu ChronoQuant: przechowuje historyczne ceny aktywów finansowych
-(np. złoto, indeksy giełdowe, akcje) oraz prognozy modeli ML i udostępnia frontendowi dane
-do wykresów i porównania skuteczności modeli.
+REST API w FastAPI dla projektu ChronoQuant: przechowuje godzinowe ceny BTC/USDT z Binance
+oraz prognozy modeli ML i udostępnia frontendowi dane do wykresów i porównania skuteczności modeli.
 
 > **Status:** w budowie. Gotowe: konfiguracja, baza danych, migracje, model użytkownika,
-> hashowanie haseł, tokeny JWT, logowanie (`POST /auth/login`), testy.
-> W trakcie: autoryzacja endpointów (`GET /auth/me`, uprawnienia admina).
+> hashowanie haseł, tokeny JWT, logowanie (`POST /auth/login`), autoryzacja endpointów
+> (`GET /auth/me`, uprawnienia admina), skrypt tworzący konto admina, testy.
+> W planach: dane rynkowe i prognozy, Docker, CI.
 
 ## Stack
 
@@ -43,7 +43,8 @@ Wszystkie komendy uruchamiaj **z folderu `backend/`**.
    cp .env.example .env
    ```
 
-   Wygeneruj klucz i wklej go jako `SECRET_KEY` w `.env`:
+   Wygeneruj klucz i wklej go jako `SECRET_KEY` w `.env`. Ustaw też własne
+   `ADMIN_EMAIL` i `ADMIN_PASSWORD` (dane konta admina, patrz krok 5):
 
    ```bash
    uv run python -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -57,13 +58,21 @@ Wszystkie komendy uruchamiaj **z folderu `backend/`**.
    uv run alembic upgrade head
    ```
 
-5. Uruchom serwer:
+5. Utwórz konto admina (dane z `ADMIN_EMAIL` i `ADMIN_PASSWORD` w `.env`):
+
+   ```bash
+   uv run python -m scripts.seed
+   ```
+
+   Skrypt można uruchamiać wielokrotnie: jeśli konto już istnieje, nic nie zmienia.
+
+6. Uruchom serwer:
 
    ```bash
    uv run uvicorn app.main:app --reload
    ```
 
-6. Otwórz dokumentację API: <http://127.0.0.1:8000/docs>
+7. Otwórz dokumentację API: <http://127.0.0.1:8000/docs>
 
 ## Zmienne środowiskowe
 
@@ -72,6 +81,8 @@ Wszystkie komendy uruchamiaj **z folderu `backend/`**.
 | `SECRET_KEY` | tak | – | Klucz do podpisywania tokenów JWT (min. 32 znaki, losowy) |
 | `DATABASE_URL` | nie | `sqlite:///./app.db` | Adres bazy danych |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | nie | `60` | Ważność tokenu logowania |
+| `ADMIN_EMAIL` | tylko dla seeda | – | E-mail konta admina tworzonego przez `scripts.seed` |
+| `ADMIN_PASSWORD` | tylko dla seeda | – | Hasło konta admina |
 
 ## Dla frontendu
 
@@ -112,7 +123,17 @@ Authorization: Bearer <token>
 Token jest ważny 60 minut (`ACCESS_TOKEN_EXPIRE_MINUTES`). Po wygaśnięciu API zwróci `401`
 i trzeba zalogować się ponownie.
 
-W Swaggerze (`/docs`) zalogujesz się przyciskiem **Authorize** (kłódka w prawym górnym rogu).
+W Swaggerze (`/docs`) zalogujesz się przyciskiem **Authorize** (kłódka w prawym górnym rogu),
+np. kontem admina z `.env` (krok 5 szybkiego startu).
+
+`GET /auth/me` zwraca dane zalogowanego użytkownika:
+
+```json
+{"id": 1, "email": "admin@example.com", "role": "admin", "is_active": true, "created_at": "2026-01-01T00:00:00Z"}
+```
+
+- `401`: brak tokenu, token nieważny lub wygasły, konto usunięte albo zablokowane – zaloguj się ponownie
+- `403`: zalogowany, ale bez uprawnień admina (dotyczy endpointów administracyjnych)
 
 ## Testy i jakość kodu
 
@@ -133,6 +154,7 @@ backend/
 │   ├── core/            # konfiguracja, baza danych, bezpieczeństwo (hash, JWT)
 │   └── auth/            # użytkownicy i logowanie
 ├── alembic/versions/    # migracje bazy danych
+├── scripts/             # skrypty uruchamiane ręcznie (seed.py – konto admina)
 ├── tests/               # testy pytest (conftest.py – wspólne fixtury)
 ├── .env.example         # wzór konfiguracji
 └── pyproject.toml       # zależności i konfiguracja narzędzi
