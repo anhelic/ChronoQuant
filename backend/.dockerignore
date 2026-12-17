@@ -1,0 +1,24 @@
+# Files that must not be sent to the Docker build (keeps the image small and secrets out of it).
+
+# Local environment and caches (the .venv contains macOS binaries that would not work in Linux)
+.venv/
+__pycache__/
+*.py[oc]
+.pytest_cache/
+.ruff_cache/
+
+# Secrets: passed at runtime by docker compose (env_file), never baked into the image
+.env
+.env.*
+
+# Local SQLite database
+*.db
+*.db-wal
+*.db-shm
+/data/
+
+# Not needed to run the API
+tests/
+CLAUDE.md
+.idea/
+.DS_Store
