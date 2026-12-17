@@ -5,8 +5,9 @@ oraz prognozy modeli ML i udostępnia frontendowi dane do wykresów i porównani
 
 > **Status:** w budowie. Gotowe: konfiguracja, baza danych, migracje, model użytkownika,
 > hashowanie haseł, tokeny JWT, logowanie (`POST /auth/login`), autoryzacja endpointów
-> (`GET /auth/me`, uprawnienia admina), skrypt tworzący konto admina, testy.
-> W planach: dane rynkowe i prognozy, Docker, CI.
+> (`GET /auth/me`, uprawnienia admina), skrypt tworzący konto admina,
+> Docker Compose, testy.
+> W planach: dane rynkowe i prognozy, CI.
 
 ## Stack
 
@@ -20,12 +21,43 @@ oraz prognozy modeli ML i udostępnia frontendowi dane do wykresów i porównani
 | Auth | JWT (PyJWT), hasła hashowane bcryptem |
 | Testy / jakość kodu | pytest, Ruff |
 
-## Szybki start
+## Szybki start (Docker)
 
-> **Tymczasowo:** poniższa ręczna instalacja to rozwiązanie na czas budowy backendu.
-> Docelowo całość będzie uruchamiana przez Docker Compose: po jednorazowym utworzeniu `.env`
-> wystarczy `docker compose up --build`. Python, uv, migracje i worker będą obsłużone w kontenerach.
-> Ręczny tryb zostanie jako wygodniejszy do codziennego developmentu backendu.
+Najprostszy sposób, np. dla frontendu: nie trzeba instalować Pythona ani uv.
+Potrzebny jest tylko [Docker Desktop](https://www.docker.com/products/docker-desktop/) (uruchomiony).
+
+1. Utwórz `backend/.env` na podstawie przykładu i uzupełnij `SECRET_KEY`, `ADMIN_EMAIL`,
+   `ADMIN_PASSWORD` (opis zmiennych niżej):
+
+   ```bash
+   cp backend/.env.example backend/.env
+   ```
+
+2. Z **głównego folderu repo** (tam, gdzie jest `compose.yaml`):
+
+   ```bash
+   docker compose up --build
+   ```
+
+   Przy każdym starcie kontener sam stosuje migracje, tworzy konto admina (jeśli go nie ma)
+   i uruchamia API.
+
+3. API: <http://127.0.0.1:8000/docs>. Status kontenera (`healthy` = API i baza działają):
+   `docker compose ps`.
+
+| Polecenie | Co robi |
+|---|---|
+| `docker compose up --build -d` | start w tle (po zmianach w kodzie przebudowuje obraz) |
+| `docker compose logs -f api` | logi API na żywo |
+| `docker compose down` | zatrzymanie; **dane w bazie zostają** (wolumen `chronoquant_db-data`) |
+| `docker compose down -v` | zatrzymanie i **usunięcie bazy** (start od zera) |
+
+W kontenerze baza jest w wolumenie Dockera (`/data/app.db`), a nie w `backend/app.db`:
+to dwie osobne bazy.
+
+## Szybki start (ręcznie, do developmentu backendu)
+
+Wygodniejszy przy pisaniu kodu backendu (`--reload`, debugger, szybkie testy).
 
 Wszystkie komendy uruchamiaj **z folderu `backend/`**.
 
@@ -163,6 +195,8 @@ backend/
 ├── alembic/versions/    # migracje bazy danych
 ├── scripts/             # skrypty uruchamiane ręcznie (seed.py – konto admina)
 ├── tests/               # testy pytest (conftest.py – wspólne fixtury)
+├── Dockerfile           # obraz API (uruchamiany przez ../compose.yaml)
+├── .dockerignore        # pliki pomijane przy budowaniu obrazu (.venv, .env, baza)
 ├── .env.example         # wzór konfiguracji
 └── pyproject.toml       # zależności i konfiguracja narzędzi
 ```
