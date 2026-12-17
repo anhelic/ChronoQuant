@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.auth.models import User
 from app.core.db import Base, get_db
-from app.core.security import hash_password
+from app.core.security import create_access_token, hash_password
 from app.main import app
 
 TEST_PASSWORD = "secret"
@@ -51,6 +51,12 @@ def inactive_user(db: Session) -> User:
     db.add(user)
     db.commit()
     return user
+
+
+@pytest.fixture
+def header_with_token(active_user: User) -> dict[str, str]:
+    token = create_access_token(str(active_user.id))
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture

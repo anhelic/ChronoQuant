@@ -4,7 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from app.auth.schemas import Token
+from app.auth.dependencies import get_current_user
+from app.auth.models import User
+from app.auth.schemas import Token, UserRead
 from app.auth.service import authenticate_user
 from app.core.db import get_db
 from app.core.security import create_access_token
@@ -26,3 +28,8 @@ def login(
         )
     access_token = create_access_token(str(user.id))
     return Token(access_token=access_token)
+
+
+@router.get("/me")
+def read_me(current_user: Annotated[User, Depends(get_current_user)]) -> UserRead:
+    return UserRead.model_validate(current_user)
