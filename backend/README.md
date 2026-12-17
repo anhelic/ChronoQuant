@@ -83,12 +83,19 @@ Wszystkie komendy uruchamiaj **z folderu `backend/`**.
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | nie | `60` | Ważność tokenu logowania |
 | `ADMIN_EMAIL` | tylko dla seeda | – | E-mail konta admina tworzonego przez `scripts.seed` |
 | `ADMIN_PASSWORD` | tylko dla seeda | – | Hasło konta admina |
+| `CORS_ORIGINS` | nie | `["http://localhost:5173","http://127.0.0.1:5173"]` | Lista (JSON) adresów, z których frontend w przeglądarce może wołać API |
 
 ## Dla frontendu
 
 - Pełna, zawsze aktualna lista endpointów: <http://127.0.0.1:8000/docs> (Swagger)
   lub surowa specyfikacja OpenAPI: `/openapi.json`.
 - Daty w odpowiedziach: UTC, format ISO 8601.
+- **CORS:** API przyjmuje zapytania z przeglądarki tylko z adresów w `CORS_ORIGINS`
+  (domyślnie serwer deweloperski Vite: `http://localhost:5173` i `http://127.0.0.1:5173`).
+  Jeśli frontend działa na innym adresie, dopisz go w `backend/.env`, np.
+  `CORS_ORIGINS=["http://localhost:3000"]`, i zrestartuj API. Inaczej przeglądarka zablokuje
+  odpowiedzi (błąd CORS w konsoli), mimo że w Swaggerze i `curl` wszystko działa.
+- `GET /health`: `200 {"status": "ok"}`, gdy API i baza działają; `503`, gdy baza nie odpowiada.
 
 ### Logowanie
 
