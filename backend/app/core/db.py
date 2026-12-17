@@ -32,7 +32,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 class Base(DeclarativeBase):
-    """Base class for all ORM models (users, companies, articles...)."""
+    """Base class for all ORM models."""
 
 
 def get_db() -> Iterator[Session]:
