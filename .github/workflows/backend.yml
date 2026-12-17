@@ -1,0 +1,79 @@
+# CI for the backend: lint, tests and a Docker smoke test on every PR and push to main.
+name: Backend CI
+
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "compose.yaml"
+      - ".github/workflows/backend.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "compose.yaml"
+      - ".github/workflows/backend.yml"
+
+# A new push to the same PR cancels the run that is still in progress.
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  lint-and-test:
+    name: Ruff + pytest
+    runs-on: ubuntu-latest
+    env:
+      # There is no .env in CI. Settings require SECRET_KEY, so tests get a dummy one.
+      SECRET_KEY: ci-only-dummy-secret-key-at-least-32-bytes-long
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+      - name: Tests
+        run: uv run pytest
+
+  docker:
+    name: Docker build + smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t chronoquant-api .
+
+      - name: Start container
+        run: >
+          docker run -d --name api -p 8000:8000
+          -e SECRET_KEY=ci-only-dummy-secret-key-at-least-32-bytes-long
+          -e ADMIN_EMAIL=admin@example.com
+          -e ADMIN_PASSWORD=ci-only-password
+          -e DATABASE_URL=sqlite:////data/app.db
+          chronoquant-api
+
+      - name: Wait for /health
+        run: curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8000/health
+
+      - name: Container logs
+        if: always()
+        run: docker logs api
