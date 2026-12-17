@@ -6,8 +6,8 @@ oraz prognozy modeli ML i udostępnia frontendowi dane do wykresów i porównani
 > **Status:** w budowie. Gotowe: konfiguracja, baza danych, migracje, model użytkownika,
 > hashowanie haseł, tokeny JWT, logowanie (`POST /auth/login`), autoryzacja endpointów
 > (`GET /auth/me`, uprawnienia admina), skrypt tworzący konto admina,
-> Docker Compose, testy.
-> W planach: dane rynkowe i prognozy, CI.
+> Docker Compose, testy, CI (GitHub Actions).
+> W planach: dane rynkowe i prognozy.
 
 ## Stack
 
@@ -183,6 +183,17 @@ uv run ruff format .          # formatowanie
 ```
 
 Przed każdym commitem wszystkie trzy muszą przechodzić bez błędów.
+
+### CI (GitHub Actions)
+
+Przy każdym Pull Requeście zmieniającym `backend/` (oraz po merge do `main`) GitHub uruchamia
+[`.github/workflows/backend.yml`](../.github/workflows/backend.yml):
+
+- **Ruff + pytest**: te same trzy sprawdzenia co wyżej (`ruff format` w trybie `--check`),
+- **Docker build + smoke test**: buduje obraz, uruchamia kontener i czeka na `200` z `/health`.
+
+Wynik widać w zakładce **Checks** PR-a. Nie merguj PR-a z czerwonym krzyżykiem. Jeśli coś pada,
+kliknij **Details** przy nieudanym kroku: log pokazuje ten sam błąd, który zobaczysz lokalnie.
 
 ## Struktura
 
