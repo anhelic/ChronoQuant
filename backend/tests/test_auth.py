@@ -1,9 +1,11 @@
 from datetime import timedelta
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import require_admin
 from app.auth.models import User
 from app.auth.service import authenticate_user
 from app.core.security import create_access_token, decode_access_token
@@ -178,3 +180,20 @@ def test_read_me_with_non_numeric_subject_returns_401(client: TestClient) -> Non
     response = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
 
     assert response.status_code == 401
+
+
+def test_require_admin_with_regular_user_raises_403(
+    active_user: User,
+) -> None:
+    with pytest.raises(HTTPException) as exc_info:
+        require_admin(active_user)
+
+    assert exc_info.value.status_code == 403
+
+
+def test_require_admin_with_admin_user_returns_user(
+    admin_user: User,
+) -> None:
+    result = require_admin(admin_user)
+
+    assert result == admin_user
