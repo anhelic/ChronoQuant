@@ -1,0 +1,31 @@
+# Whole application started with one command from the repository root:
+#   docker compose up --build
+# Frontend (and later the worker) will be added here as further services.
+
+# Fixed project name: images and volumes are called chronoquant-* regardless of the folder name.
+name: chronoquant
+
+services:
+  api:
+    build: ./backend
+    # Secrets and settings from backend/.env (copied from backend/.env.example).
+    env_file: ./backend/.env
+    environment:
+      # Inside the container the database lives on the volume, not next to the code.
+      DATABASE_URL: sqlite:////data/app.db
+    ports:
+      - "8000:8000"
+    volumes:
+      - db-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  # Named volume: the database survives `docker compose down` and image rebuilds.
+  # `docker compose down -v` deletes it (all data!).
+  db-data:
