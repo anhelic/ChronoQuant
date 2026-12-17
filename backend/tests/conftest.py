@@ -6,9 +6,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.auth.models import User
+from app.auth.models import Role, User
 from app.core.db import Base, get_db
-from app.core.security import hash_password
+from app.core.security import create_access_token, hash_password
 from app.main import app
 
 TEST_PASSWORD = "secret"
@@ -35,7 +35,7 @@ def db() -> Iterator[Session]:
 
 @pytest.fixture
 def active_user(db: Session) -> User:
-    user = User(email="admin@example.com", password_hash=hash_password(TEST_PASSWORD))
+    user = User(email="active@example.com", password_hash=hash_password(TEST_PASSWORD))
     db.add(user)
     db.commit()
     return user
@@ -47,6 +47,25 @@ def inactive_user(db: Session) -> User:
         email="inactive@example.com",
         password_hash=hash_password(TEST_PASSWORD),
         is_active=False,
+    )
+    db.add(user)
+    db.commit()
+    return user
+
+
+@pytest.fixture
+def header_with_token(active_user: User) -> dict[str, str]:
+    token = create_access_token(str(active_user.id))
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin_user(db: Session) -> User:
+    user = User(
+        email="admin@example.com",
+        password_hash=hash_password(TEST_PASSWORD),
+        role=Role.ADMIN,
+        is_active=True,
     )
     db.add(user)
     db.commit()
