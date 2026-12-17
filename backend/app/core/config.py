@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./app.db"
     secret_key: str
     access_token_expire_minutes: int = 60
+    admin_email: str | None = None
+    admin_password: str | None = None
 
 
 settings = Settings()
